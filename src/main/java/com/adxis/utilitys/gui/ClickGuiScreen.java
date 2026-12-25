@@ -37,6 +37,7 @@ public class ClickGuiScreen extends Screen {
     private static final int TEXT = 0xFFF3F4F6;
     private static final int MUTED = 0xFF9CA3AF;
     private static int selectedTab = -1; // Dashboard beim Öffnen
+    private static int combatFilter = 0;
     private static final Properties UI = new Properties();
     private static final List<String> FRIENDS = new ArrayList<>();
     private static final String[] THEMES = {"Midnight", "Purple", "Red", "Blue", "Emerald"};
@@ -120,6 +121,10 @@ public class ClickGuiScreen extends Screen {
         areas.clear();
         if (selectedTab == -1) {
             renderDashboard(context, mouseX, mouseY);
+            return;
+        }
+        if (selectedTab == 12) {
+            renderCombatOverview(context, mouseX, mouseY);
             return;
         }
 
@@ -243,14 +248,84 @@ public class ClickGuiScreen extends Screen {
         settingsScroll = Math.max(0, Math.min(settingsScroll, maxScroll));
         c.enableScissor(x, startY, x + w, friendsY - 18);
         dashboardTile(c, x, startY - settingsScroll, tileW, tileH, "ESP", "◉", mouseX, mouseY, () -> openTab(0));
-        dashboardTile(c, x + tileW + tileGap, startY - settingsScroll, tileW, tileH, "Combat", "⚔", mouseX, mouseY, () -> openTab(5));
+        dashboardTile(c, x + tileW + tileGap, startY - settingsScroll, tileW, tileH, "Combat", "⚔", mouseX, mouseY, () -> openTab(12));
         dashboardTile(c, x, startY + tileH + gap - settingsScroll, tileW, tileH, "Cosmetics", "◇", mouseX, mouseY, () -> openTab(9));
-        dashboardTile(c, x + tileW + tileGap, startY + tileH + gap - settingsScroll, tileW, tileH, "Texturen", "♢", mouseX, mouseY, () -> openTab(0));
+        dashboardTile(c, x + tileW + tileGap, startY + tileH + gap - settingsScroll, tileW, tileH, "Texturen", "♢", mouseX, mouseY, () -> openTab(13));
         c.disableScissor();
 
         c.fill(x, friendsY - 18, x + w, friendsY - 17, 0xFF202020);
         dashboardTile(c, x, friendsY, w, friendsH, "FRIENDS", "♧", mouseX, mouseY, () -> openTab(10));
         c.drawCenteredTextWithShadow(textRenderer, "Eigenständiger Menüpunkt", x + w / 2, friendsY + 78, 0xFFBDBDBD);
+    }
+
+    /** Combat-Übersicht im Kartenlayout der Referenz. Die Karten öffnen echte vorhandene Module. */
+    private void renderCombatOverview(DrawContext c, int mouseX, int mouseY) {
+        c.fill(0, 0, width, height, 0xFF1B1C27);
+        c.drawTextWithShadow(textRenderer, "Combat", 24, 22, 0xFFF4F3FA);
+        c.drawText(textRenderer, "ESC  ·  Zurück zum Hauptmenü", 26, 48, 0xFF9293A7, false);
+
+        String[] filters = {"All", "Sword", "Crystal", "Cart", "Mace", "Other"};
+        int filterY = 16;
+        int totalW = Math.min(width - 230, 620);
+        int filterX = Math.max(190, width - totalW - 20);
+        int chipW = totalW / filters.length;
+        for (int i = 0; i < filters.length; i++) {
+            int index = i;
+            int bx = filterX + i * chipW;
+            boolean active = combatFilter == i;
+            c.fill(bx, filterY, bx + chipW - 4, filterY + 36, active ? 0xFF555968 : 0xFF20212D);
+            c.drawCenteredTextWithShadow(textRenderer, filters[i], bx + (chipW - 4) / 2, filterY + 12,
+                    active ? 0xFFF6D8F2 : 0xFFC1C0D0);
+            areas.add(new Area(bx, filterY, chipW - 4, 36, v -> { combatFilter = index; }, false));
+        }
+
+        int leftPad = 24;
+        int topY = 92;
+        int gapX = 18;
+        int gapY = 18;
+        int cardW = Math.max(180, (width - leftPad * 2 - gapX - 20) / 2);
+        int cardH = 100;
+        int rightX = leftPad + cardW + gapX;
+        int[] tabs = {5, 6, 7, 8};
+        String[] names = {"Mace Swap", "T-Bot", "Stun Slam", "Pearl Catch"};
+        String[] descriptions = {
+            "Wechselt für den Mace-Angriff zum passenden Item.",
+            "Vorhandenes T-Bot-Modul und seine Reichweitenoptionen.",
+            "Mace-Slam-Ablauf mit konfigurierbarem Auslöser.",
+            "Reagiert auf Ender Pearls und wechselt zur Wind Charge."
+        };
+        int[] categories = {4, 5, 4, 4}; // Mace, Other, Mace, Mace
+        for (int i = 0; i < tabs.length; i++) {
+            if (combatFilter != 0 && combatFilter != categories[i]) continue;
+            int col = i % 2;
+            int row = i / 2;
+            int bx = col == 0 ? leftPad : rightX;
+            int by = topY + row * (cardH + gapY);
+            boolean hover = mouseX >= bx && mouseX < bx + cardW && mouseY >= by && mouseY < by + cardH;
+            c.fill(bx, by, bx + cardW, by + cardH, hover ? 0xFF30313F : 0xFF292A36);
+            c.fill(bx, by, bx + cardW, by + 1, 0xFF343543);
+            c.drawTextWithShadow(textRenderer, names[i], bx + 24, by + 23, 0xFFF5F4FB);
+            c.drawText(textRenderer, descriptions[i], bx + 24, by + 53, 0xFF9C9CAE, false);
+            int buttonW = 62;
+            int buttonH = 28;
+            int buttonX = bx + cardW - buttonW - 20;
+            int buttonY = by + 34;
+            c.fill(buttonX, buttonY, buttonX + buttonW, buttonY + buttonH, 0xFF3A3B49);
+            c.fill(buttonX, buttonY, buttonX + buttonW, buttonY + 1, 0xFF4A4B5B);
+            c.drawCenteredTextWithShadow(textRenderer, "Bind", buttonX + buttonW / 2, buttonY + 9, 0xFFC9C8D7);
+            int tab = tabs[i];
+            String target = i == 0 ? "mace" : i == 3 ? "pearl" : null;
+            // Button zuerst registrieren, damit sein Klick nicht von der Kartenfläche abgefangen wird.
+            areas.add(new Area(buttonX, buttonY, buttonW, buttonH, v -> {
+                if (target != null) waitingForKey = target;
+                else openTab(tab);
+            }, false));
+            areas.add(new Area(bx, by, cardW, cardH, v -> openTab(tab), false));
+        }
+        if (combatFilter == 2 || combatFilter == 3) {
+            c.drawText(textRenderer, "Für diese Kategorie sind aktuell keine eigenen Combat-Module vorhanden.",
+                    leftPad, topY + 8, 0xFF9C9CAE, false);
+        }
     }
 
     private void dashboardTile(DrawContext c, int x, int y, int w, int h, String label, String symbol,
@@ -302,6 +377,11 @@ public class ClickGuiScreen extends Screen {
         if (selectedTab == 9) return drawSettings(context, x, y, w);
         if (selectedTab == 10) return drawFriends(context, x, y, w);
         if (selectedTab == 11) return drawSounds(context, x, y, w);
+        if (selectedTab == 13) {
+            context.drawTextWithShadow(textRenderer, "Texturen", x + 8, y + 8, TEXT);
+            context.drawText(textRenderer, "Eine eigene Texturen-Verwaltung ist noch nicht implementiert.", x + 8, y + 30, MUTED, false);
+            return y + ROW * 2;
+        }
         if (selectedTab == 0) {
             y = toggle(context, x, y, w, "ESP insgesamt", config.master, () -> config.master = !config.master);
             y = keybind(context, x, y, w, "ESP Ein/Aus", config.espToggleKey, "esp");

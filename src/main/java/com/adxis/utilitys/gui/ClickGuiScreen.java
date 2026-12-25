@@ -120,7 +120,7 @@ public class ClickGuiScreen extends Screen {
         }
 
         if (selectedTab == 5) {
-            y = toggle(context, x, y, w, "T-Bot (nur Monster)", config.tBot, () -> config.tBot = !config.tBot);
+            y = toggle(context, x, y, w, "T-Bot (Spieler & Monster)", config.tBot, () -> config.tBot = !config.tBot);
             y = slider(context, x, y, w, "Reichweite x0,1", config.tBotRange, 10, 30, v -> config.tBotRange = v);
             y = slider(context, x, y, w, "Chance %", config.tBotChance, 1, 100, v -> config.tBotChance = v);
             y = toggle(context, x, y, w, "Mace-Swap (Density)", config.maceSwap, () -> config.maceSwap = !config.maceSwap);

@@ -6,6 +6,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.Monster;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
@@ -14,7 +15,7 @@ import net.minecraft.util.hit.EntityHitResult;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-/** T-Bot und Mace-Swap: nur Monster, nur im Einzelspieler ohne LAN-Freigabe. */
+/** T-Bot und Mace-Swap für Spieler und Monster; Serverregeln und Servervalidierung gelten weiterhin. */
 public final class Combat {
     private static int returnSlot = -1;
     private static int wait;
@@ -41,12 +42,12 @@ public final class Combat {
 
         EspConfig config = EspConfig.get();
         if (!config.tBot && !config.maceSwap) return;
-        if (!client.isInSingleplayer() || client.getServer() == null || client.getServer().isRemote()) return;
         if (client.currentScreen != null || player.isUsingItem() || player.isSpectator()) return;
 
         if (!(client.crosshairTarget instanceof EntityHitResult hit)) return;
         Entity target = hit.getEntity();
-        if (!(target instanceof Monster) || !target.isAlive()) return;
+        if (!(target instanceof PlayerEntity) && !(target instanceof Monster)) return;
+        if (!target.isAlive() || target == player) return;
         if (!isWeapon(player.getMainHandStack())) return;
         if (player.getAttackCooldownProgress(0.5f) < 1.0f) return;
 

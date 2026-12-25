@@ -36,7 +36,7 @@ public class ClickGuiScreen extends Screen {
     private static final int SURFACE_HOVER = 0xFF222D43;
     private static final int TEXT = 0xFFF3F4F6;
     private static final int MUTED = 0xFF9CA3AF;
-    private static int selectedTab = 0;
+    private static int selectedTab = -1; // Dashboard beim Öffnen
     private static final Properties UI = new Properties();
     private static final List<String> FRIENDS = new ArrayList<>();
     private static final String[] THEMES = {"Midnight", "Purple", "Red", "Blue", "Emerald"};
@@ -56,9 +56,12 @@ public class ClickGuiScreen extends Screen {
     }
 
     /** Ein anklickbarer Bereich, wird in jedem Frame neu aufgebaut. */
-    private record Area(int x, int y, int width, java.util.function.DoubleConsumer action, boolean slider) {
+    private record Area(int x, int y, int width, int height, java.util.function.DoubleConsumer action, boolean slider) {
+        Area(int x, int y, int width, java.util.function.DoubleConsumer action, boolean slider) {
+            this(x, y, width, ROW - 2, action, slider);
+        }
         boolean contains(double mx, double my) {
-            return mx >= x && mx < x + width && my >= y && my < y + ROW - 2;
+            return mx >= x && mx < x + width && my >= y && my < y + height;
         }
     }
 
@@ -115,6 +118,10 @@ public class ClickGuiScreen extends Screen {
         renderMouseX = mouseX;
         renderMouseY = mouseY;
         areas.clear();
+        if (selectedTab == -1) {
+            renderDashboard(context, mouseX, mouseY);
+            return;
+        }
 
         // Modern dark window with a purple accent and a compact status header.
         context.fill(left + 4, top + 5, left + panelWidth + 4, top + panelHeight + 5, 0x66000000);
@@ -201,6 +208,69 @@ public class ClickGuiScreen extends Screen {
         context.disableScissor();
         contentHeight = end - (viewTop - scroll);
         areas.subList(tabAreas, areas.size()).removeIf(a -> a.y < viewTop || a.y + ROW - 2 > viewBottom);
+    }
+
+
+    /** Hauptmenü im Stil des vom Nutzer gelieferten Screenshots. */
+    private void renderDashboard(DrawContext c, int mouseX, int mouseY) {
+        int x = 20;
+        int w = Math.max(100, width - 40);
+        int headerY = 30;
+        c.fill(0, 0, width, height, 0xFF000000);
+        c.drawTextWithShadow(textRenderer, "AdxiS Utilitys", x, headerY, 0xFFF5F5F5);
+        c.drawText(textRenderer, "Hauptmenü – Beispielaufbau", x, headerY + 34, 0xFFBDBDBD, false);
+
+        // Theme-Auswahl oben rechts, dezent wie im Referenzdesign.
+        int paletteX = x + w - 22;
+        int paletteY = headerY - 5;
+        c.fill(paletteX, paletteY, paletteX + 22, paletteY + 22,
+                hovered(paletteX, paletteY, 22) ? 0xFF292929 : 0xFF101010);
+        c.drawCenteredTextWithShadow(textRenderer, "●", paletteX + 11, paletteY + 6, ACCENT);
+        areas.add(new Area(paletteX, paletteY, 22, 22, v -> {
+            themeIndex = (themeIndex + 1) % THEMES.length;
+            ACCENT = THEME_COLORS[themeIndex]; saveUi();
+        }, false));
+
+        int startY = headerY + 57;
+        int gap = 8;
+        int tileGap = 8;
+        int tileW = (w - tileGap) / 2;
+        int tileH = 74;
+        int friendsH = 104;
+        int friendsY = height - friendsH - 24;
+        int gridBottom = startY + tileH * 2 + gap;
+        int maxScroll = Math.max(0, gridBottom - (friendsY - 18));
+        settingsScroll = Math.max(0, Math.min(settingsScroll, maxScroll));
+        c.enableScissor(x, startY, x + w, friendsY - 18);
+        dashboardTile(c, x, startY - settingsScroll, tileW, tileH, "ESP", "◉", mouseX, mouseY, () -> openTab(0));
+        dashboardTile(c, x + tileW + tileGap, startY - settingsScroll, tileW, tileH, "Combat", "⚔", mouseX, mouseY, () -> openTab(5));
+        dashboardTile(c, x, startY + tileH + gap - settingsScroll, tileW, tileH, "Cosmetics", "◇", mouseX, mouseY, () -> openTab(9));
+        dashboardTile(c, x + tileW + tileGap, startY + tileH + gap - settingsScroll, tileW, tileH, "Texturen", "♢", mouseX, mouseY, () -> openTab(0));
+        c.disableScissor();
+
+        c.fill(x, friendsY - 18, x + w, friendsY - 17, 0xFF202020);
+        dashboardTile(c, x, friendsY, w, friendsH, "FRIENDS", "♧", mouseX, mouseY, () -> openTab(10));
+        c.drawCenteredTextWithShadow(textRenderer, "Eigenständiger Menüpunkt", x + w / 2, friendsY + 78, 0xFFBDBDBD);
+    }
+
+    private void dashboardTile(DrawContext c, int x, int y, int w, int h, String label, String symbol,
+                               int mouseX, int mouseY, Runnable action) {
+        boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+        c.fill(x, y, x + w, y + h, hover ? 0xFF101010 : 0xFF050505);
+        // feine, abgerundungsfreie Kontur im schlichten Look des Referenzbilds
+        c.fill(x, y, x + w, y + 1, 0xFF292929);
+        c.fill(x, y + h - 1, x + w, y + h, 0xFF292929);
+        c.fill(x, y, x + 1, y + h, 0xFF292929);
+        c.fill(x + w - 1, y, x + w, y + h, 0xFF292929);
+        c.drawCenteredTextWithShadow(textRenderer, symbol, x + w / 2, y + 11, ACCENT);
+        c.drawCenteredTextWithShadow(textRenderer, label.toUpperCase(Locale.ROOT), x + w / 2, y + 37, 0xFFF0F0F0);
+        areas.add(new Area(x, y, w, h, v -> action.run(), false));
+    }
+
+    private void openTab(int tab) {
+        selectedTab = tab;
+        scroll = 0;
+        search = "";
     }
 
     private int profileHeader(DrawContext context, int x, int y, int w, String label, boolean expanded,
@@ -499,7 +569,8 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        scroll -= (int) (verticalAmount * ROW * 2);
+        if (selectedTab == -1) settingsScroll -= (int) (verticalAmount * ROW * 2);
+        else scroll -= (int) (verticalAmount * ROW * 2);
         return true;
     }
 
@@ -538,6 +609,7 @@ public class ClickGuiScreen extends Screen {
             EspConfig.save();
             return true;
         }
+        if (input.key() == GLFW.GLFW_KEY_ESCAPE && selectedTab != -1) { selectedTab = -1; settingsScroll = 0; return true; }
         if (input.key() == GLFW.GLFW_KEY_F2 && selectedTab == 10) { friendInput = ""; return true; }
         if (input.key() == GLFW.GLFW_KEY_P && selectedTab == 9) { profileInput = ""; return true; }
         if (input.key() == GLFW.GLFW_KEY_S && selectedTab == 11) { soundSearch = ""; return true; }

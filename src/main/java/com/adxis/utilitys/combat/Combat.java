@@ -3,7 +3,6 @@ package com.adxis.utilitys.combat;
 import com.adxis.utilitys.config.EspConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.player.PlayerEntity;
@@ -15,7 +14,7 @@ import net.minecraft.util.hit.EntityHitResult;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-/** T-Bot und Mace-Swap für Spieler und Monster; Serverregeln und Servervalidierung gelten weiterhin. */
+/** T-Bot und Mace-Swap für Spieler und Monster. Serverregeln und Servervalidierung gelten weiterhin. */
 public final class Combat {
     private static int returnSlot = -1;
     private static int wait;
@@ -29,7 +28,8 @@ public final class Combat {
             returnSlot = -1;
             return;
         }
-        // Zuerst nach einem Swap zurückwechseln.
+
+        // Nach einem Swap im nächsten Tick zurückwechseln.
         if (returnSlot >= 0) {
             player.getInventory().setSelectedSlot(returnSlot);
             returnSlot = -1;
@@ -43,8 +43,8 @@ public final class Combat {
         EspConfig config = EspConfig.get();
         if (!config.tBot && !config.maceSwap) return;
         if (client.currentScreen != null || player.isUsingItem() || player.isSpectator()) return;
-
         if (!(client.crosshairTarget instanceof EntityHitResult hit)) return;
+
         Entity target = hit.getEntity();
         if (!(target instanceof PlayerEntity) && !(target instanceof Monster)) return;
         if (!target.isAlive() || target == player) return;
@@ -53,13 +53,13 @@ public final class Combat {
 
         boolean smash = config.maceSwap && player.fallDistance >= config.maceFall
                 && !player.isOnGround() && !player.isGliding();
-        int maceSlot = smash ? findDensityMace(player) : -1;
+        // Enchantment is optional: any mace in the hotbar can be selected.
+        int maceSlot = smash ? findMace(player) : -1;
 
         if (maceSlot < 0) {
             if (!config.tBot) return;
             double range = config.tBotRange / 10.0;
             if (target.getBoundingBox().squaredMagnitude(player.getEyePos()) > range * range) return;
-            // Bei einem Fehlwurf kurz warten, sonst würde jeden Tick neu gewürfelt.
             if (ThreadLocalRandom.current().nextInt(100) >= config.tBotChance) {
                 wait = 10;
                 return;
@@ -79,11 +79,9 @@ public final class Combat {
                 || stack.isOf(Items.MACE) || stack.isOf(Items.TRIDENT);
     }
 
-    private static int findDensityMace(ClientPlayerEntity player) {
+    private static int findMace(ClientPlayerEntity player) {
         for (int slot = 0; slot < 9; slot++) {
-            ItemStack stack = player.getInventory().getStack(slot);
-            if (stack.isOf(Items.MACE) && stack.getEnchantments().getEnchantments().stream()
-                    .anyMatch(entry -> entry.matchesKey(Enchantments.DENSITY))) {
+            if (player.getInventory().getStack(slot).isOf(Items.MACE)) {
                 return slot;
             }
         }

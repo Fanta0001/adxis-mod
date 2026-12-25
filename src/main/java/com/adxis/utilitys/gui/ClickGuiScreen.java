@@ -17,6 +17,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Properties;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.io.IOException;
 import java.util.function.IntConsumer;
 
 public class ClickGuiScreen extends Screen {
@@ -25,7 +29,7 @@ public class ClickGuiScreen extends Screen {
     private static boolean combatExpanded = true;
     private static final int ROW = 29;
     private static final int TAB_WIDTH = 148;
-    private static final int ACCENT = 0xFF7C5CFC;
+    private static int ACCENT = 0xFF7C5CFC;
     private static final int BG = 0xFF0A0D16;
     private static final int PANEL = 0xFF101725;
     private static final int SURFACE = 0xFF151E2E;
@@ -33,6 +37,20 @@ public class ClickGuiScreen extends Screen {
     private static final int TEXT = 0xFFF3F4F6;
     private static final int MUTED = 0xFF9CA3AF;
     private static int selectedTab = 0;
+    private static final Properties UI = new Properties();
+    private static final List<String> FRIENDS = new ArrayList<>();
+    private static final String[] THEMES = {"Midnight", "Purple", "Red", "Blue", "Emerald"};
+    private static final int[] THEME_COLORS = {0xFF7C5CFC, 0xFF9B5CFC, 0xFFEF4444, 0xFF3B82F6, 0xFF10B981};
+    private static int themeIndex = 1;
+    private static int guiScale = 100;
+    private static boolean animations = true;
+    private static String profileName = "default";
+    private static String friendInput = "";
+    private static String profileInput = "";
+    private static String soundSearch = "";
+    private static final List<String> SOUND_NAMES = new ArrayList<>();
+    private static final java.util.Map<String, Integer> SOUND_LEVELS = new java.util.LinkedHashMap<>();
+    private static int settingsScroll;
 
     private record Creature(String id, String name, CreatureKind kind) {
     }
@@ -70,8 +88,17 @@ public class ClickGuiScreen extends Screen {
             }
         }
         creatures.sort(Comparator.comparing(Creature::name));
+        loadUi();
         panelWidth = Math.min(680, width - 24);
         panelHeight = Math.min(460, height - 24);
+        if (SOUND_NAMES.isEmpty()) {
+            Registries.SOUND_EVENT.forEach(sound -> {
+                String id = Registries.SOUND_EVENT.getId(sound).toString();
+                SOUND_NAMES.add(id);
+                SOUND_LEVELS.putIfAbsent(id, 100);
+            });
+            SOUND_NAMES.sort(String::compareTo);
+        }
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
     }
@@ -100,6 +127,16 @@ public class ClickGuiScreen extends Screen {
         context.drawTextWithShadow(textRenderer, "ADXiS", left + 42, top + 7, TEXT);
         context.drawText(textRenderer, "UTILITY SUITE  /  CLIENT SETTINGS", left + 91, top + 11, MUTED, false);
         int pillX = left + panelWidth - 82;
+        // Schnellzugriff: Einstellungen, Friends und Sound-Mixer
+        context.fill(pillX - 88, top + 9, pillX - 64, top + 28, hovered(pillX - 88, top + 9, 24) ? SURFACE_HOVER : SURFACE);
+        context.drawCenteredTextWithShadow(textRenderer, "⚙", pillX - 76, top + 14, TEXT);
+        areas.add(new Area(pillX - 88, top + 9, 24, v -> { selectedTab = 9; scroll = 0; }, false));
+        context.fill(pillX - 59, top + 9, pillX - 35, top + 28, hovered(pillX - 59, top + 9, 24) ? SURFACE_HOVER : SURFACE);
+        context.drawCenteredTextWithShadow(textRenderer, "F", pillX - 47, top + 14, TEXT);
+        areas.add(new Area(pillX - 59, top + 9, 24, v -> { selectedTab = 10; scroll = 0; }, false));
+        context.fill(pillX - 30, top + 9, pillX - 6, top + 28, hovered(pillX - 30, top + 9, 24) ? SURFACE_HOVER : SURFACE);
+        context.drawCenteredTextWithShadow(textRenderer, "♪", pillX - 18, top + 14, TEXT);
+        areas.add(new Area(pillX - 30, top + 9, 24, v -> { selectedTab = 11; scroll = 0; }, false));
         context.fill(pillX, top + 9, pillX + 68, top + 28, 0xFF1D2D35);
         context.fill(pillX + 7, top + 16, pillX + 12, top + 21, 0xFF34D399);
         context.drawText(textRenderer, "ONLINE", pillX + 17, top + 14, 0xFFB7F7D8, false);
@@ -148,9 +185,10 @@ public class ClickGuiScreen extends Screen {
 
         int x = left + TAB_WIDTH + 12;
         int w = panelWidth - TAB_WIDTH - 22;
-        context.drawTextWithShadow(textRenderer, TABS[selectedTab], x, top + 48, TEXT);
-        String[] hints = {"ESP / Übersicht und Darstellung", "ESP / Spieler hervorheben", "ESP / Feindliche Kreaturen", "ESP / Passive Kreaturen", "ESP / Weitere Entities", "Kampf / Mace Swap", "Kampf / T-Bot", "Kampf / Stun Slam", "Kampf / Pearl Catch"};
-        context.drawText(textRenderer, hints[selectedTab], x, top + 62, MUTED, false);
+        String[] pageNames = {"Allgemein", "Spieler", "Monster", "Tiere", "Sonstige", "Mace Swap", "T-Bot", "Stun Slam", "Pearl Catch", "Einstellungen", "Friends", "Sound Muffler"};
+        String[] hints = {"ESP / Übersicht und Darstellung", "ESP / Spieler hervorheben", "ESP / Feindliche Kreaturen", "ESP / Passive Kreaturen", "ESP / Weitere Entities", "Kampf / Mace Swap", "Kampf / T-Bot", "Kampf / Stun Slam", "Kampf / Pearl Catch", "Theme, Profile, Keybinds und GUI", "Spieler von automatischen Zielen ausschließen", "Lautstärke einzelner Sounds einstellen"};
+        context.drawTextWithShadow(textRenderer, pageNames[Math.max(0, Math.min(selectedTab, pageNames.length - 1))], x, top + 48, TEXT);
+        context.drawText(textRenderer, hints[Math.max(0, Math.min(selectedTab, hints.length - 1))], x, top + 62, MUTED, false);
         context.fill(x, top + 78, x + w, top + 79, 0xFF2A3448);
         context.fill(x, top + 84, x + 44, top + 86, ACCENT);
 
@@ -191,6 +229,9 @@ public class ClickGuiScreen extends Screen {
 
     private int drawContent(DrawContext context, int x, int y, int w) {
         EspConfig config = EspConfig.get();
+        if (selectedTab == 9) return drawSettings(context, x, y, w);
+        if (selectedTab == 10) return drawFriends(context, x, y, w);
+        if (selectedTab == 11) return drawSounds(context, x, y, w);
         if (selectedTab == 0) {
             y = toggle(context, x, y, w, "ESP insgesamt", config.master, () -> config.master = !config.master);
             y = keybind(context, x, y, w, "ESP Ein/Aus", config.espToggleKey, "esp");
@@ -270,6 +311,72 @@ public class ClickGuiScreen extends Screen {
         return y;
     }
 
+    private int drawSettings(DrawContext c, int x, int y, int w) {
+        y = button(c, x, y, w, "Theme: " + THEMES[themeIndex] + "  (klicken zum Wechseln)", () -> { themeIndex = (themeIndex + 1) % THEMES.length; ACCENT = THEME_COLORS[themeIndex]; saveUi(); });
+        y = slider(c, x, y, w, "GUI-Skalierung %", guiScale, 75, 125, v -> { guiScale = v; saveUi(); });
+        y = toggle(c, x, y, w, "Sanfte Animationen", animations, () -> { animations = !animations; saveUi(); });
+        y = button(c, x, y, w, "ESP-Toggle-Key: " + keyName(EspConfig.get().espToggleKey) + " (klicken, Entf = entfernen)", () -> { waitingForKey = "esp"; });
+        y = button(c, x, y, w, "Mace-Swap-Toggle-Key: " + keyName(EspConfig.get().maceSwapToggleKey), () -> { waitingForKey = "mace"; });
+        y = button(c, x, y, w, "Pearl-Catch-Toggle-Key: " + keyName(EspConfig.get().pearlCatchToggleKey), () -> { waitingForKey = "pearl"; });
+        y = button(c, x, y, w, "Profil speichern: " + profileName, () -> { profileName = profileInput.isBlank() ? "default" : profileInput.trim(); EspConfig.save(); saveUi(); });
+        y = button(c, x, y, w, "Profil laden: " + profileName, () -> { EspConfig.load(); loadUi(); });
+        y = button(c, x, y, w, "Profil umbenennen (Name per Chat-Eingabe) / zurücksetzen", () -> { profileName = profileInput.isBlank() ? "default" : profileInput.trim(); saveUi(); });
+        y = button(c, x, y, w, "GUI-Einstellungen zurücksetzen", () -> { themeIndex = 1; ACCENT = THEME_COLORS[themeIndex]; guiScale = 100; animations = true; profileName = "default"; saveUi(); });
+        contextLabel(c, x, y, "Profilname eingeben: " + (profileInput.isBlank() ? "default" : profileInput) + " (Taste P zum Editieren)");
+        y += ROW;
+        boolean duplicate = EspConfig.get().espToggleKey != 0 && (EspConfig.get().espToggleKey == EspConfig.get().maceSwapToggleKey || EspConfig.get().espToggleKey == EspConfig.get().pearlCatchToggleKey) || EspConfig.get().maceSwapToggleKey != 0 && EspConfig.get().maceSwapToggleKey == EspConfig.get().pearlCatchToggleKey;
+        contextLabel(c, x, y, duplicate ? "Warnung: Doppelte Keybinds erkannt." : "Keine doppelten Toggle-Keybinds erkannt.");
+        return y + ROW;
+    }
+
+    private void contextLabel(DrawContext c, int x, int y, String label) { c.drawText(textRenderer, label, x + 8, y + 7, MUTED, false); }
+
+    private int drawFriends(DrawContext c, int x, int y, int w) {
+        y = button(c, x, y, w, "Spielernamen eingeben: " + (friendInput.isBlank() ? "Taste F2 zum Bearbeiten" : friendInput), () -> { });
+        y = button(c, x, y, w, "Friend hinzufügen", () -> { if (!friendInput.isBlank() && !FRIENDS.contains(friendInput.trim())) FRIENDS.add(friendInput.trim()); friendInput = ""; saveUi(); });
+        y = button(c, x, y, w, "Letzten Friend entfernen", () -> { if (!FRIENDS.isEmpty()) FRIENDS.remove(FRIENDS.size() - 1); saveUi(); });
+        for (String friend : new ArrayList<>(FRIENDS)) y = button(c, x, y, w, "♥  " + friend + "  — klicken zum Entfernen", () -> { FRIENDS.remove(friend); saveUi(); });
+        if (FRIENDS.isEmpty()) contextLabel(c, x, y, "Noch keine Friends gespeichert.");
+        return y + ROW;
+    }
+
+    private int drawSounds(DrawContext c, int x, int y, int w) {
+        y = button(c, x, y, w, "Sound-Suche: " + (soundSearch.isBlank() ? "Taste S zum Suchen" : soundSearch), () -> { });
+        y = button(c, x, y, w, "Alle Sounds stumm (UI-Pegel auf 0)", () -> { SOUND_LEVELS.replaceAll((id, level) -> 0); saveUi(); });
+        y = button(c, x, y, w, "Alle Sounds auf 100 %", () -> { SOUND_LEVELS.replaceAll((id, level) -> 100); saveUi(); });
+        String q = soundSearch.toLowerCase(Locale.ROOT);
+        int shown = 0;
+        for (String id : SOUND_NAMES) {
+            if (!id.toLowerCase(Locale.ROOT).contains(q)) continue;
+            int level = SOUND_LEVELS.getOrDefault(id, 100);
+            y = slider(c, x, y, w, id, level, 0, 100, v -> { SOUND_LEVELS.put(id, v); saveUi(); });
+            if (++shown >= 8) { contextLabel(c, x, y, "Weitere Sounds über Suche eingrenzen."); break; }
+        }
+        return y;
+    }
+
+    private static Path uiPath() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("adxis-utilitys-ui.properties");
+    }
+    private static void loadUi() {
+        try {
+            Path p = uiPath(); if (Files.exists(p)) try (var in = Files.newInputStream(p)) { UI.load(in); }
+            themeIndex = Math.max(0, Math.min(THEMES.length - 1, Integer.parseInt(UI.getProperty("theme", "1"))));
+            ACCENT = THEME_COLORS[themeIndex]; guiScale = Integer.parseInt(UI.getProperty("scale", "100"));
+            animations = Boolean.parseBoolean(UI.getProperty("animations", "true")); profileName = UI.getProperty("profile", "default");
+            FRIENDS.clear(); String f = UI.getProperty("friends", ""); if (!f.isBlank()) FRIENDS.addAll(java.util.Arrays.asList(f.split("\\|")));
+            for (String id : SOUND_NAMES) SOUND_LEVELS.put(id, Integer.parseInt(UI.getProperty("sound." + id, "100")));
+        } catch (Exception ignored) { }
+    }
+    private static void saveUi() {
+        try {
+            UI.setProperty("theme", Integer.toString(themeIndex)); UI.setProperty("scale", Integer.toString(guiScale));
+            UI.setProperty("animations", Boolean.toString(animations)); UI.setProperty("profile", profileName);
+            UI.setProperty("friends", String.join("|", FRIENDS)); SOUND_LEVELS.forEach((id, level) -> UI.setProperty("sound." + id, Integer.toString(level)));
+            Path p = uiPath(); Files.createDirectories(p.getParent()); try (var out = Files.newOutputStream(p)) { UI.store(out, "Adxi Utils UI settings"); }
+        } catch (IOException ignored) { }
+    }
+
     private int modeSelector(DrawContext context, int x, int y, int w, String label, int mode, IntConsumer setter) {
         context.fill(x, y, x + w, y + ROW - 3, SURFACE);
         context.drawText(textRenderer, label, x + 10, y + 8, TEXT, false);
@@ -318,11 +425,12 @@ public class ClickGuiScreen extends Screen {
         return renderMouseX >= x && renderMouseX < x + w && renderMouseY >= y && renderMouseY < y + ROW - 2;
     }
 
-    private void button(DrawContext context, int x, int y, int w, String label, Runnable action) {
+    private int button(DrawContext context, int x, int y, int w, String label, Runnable action) {
         context.fill(x, y, x + w, y + ROW - 2, hovered(x, y, w) ? SURFACE_HOVER : SURFACE);
         context.fill(x, y, x + w, y + 1, 0xFF303B50);
         context.drawCenteredTextWithShadow(textRenderer, label, x + w / 2, y + 7, TEXT);
         areas.add(new Area(x, y, w, v -> action.run(), false));
+        return y + ROW;
     }
 
     private int toggle(DrawContext context, int x, int y, int w, String label, boolean on, Runnable action) {
@@ -397,6 +505,9 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean charTyped(CharInput input) {
+        if (selectedTab == 10 && input.isValidChar() && friendInput.length() < 32) { friendInput += input.asString(); return true; }
+        if (selectedTab == 9 && input.isValidChar() && profileInput.length() < 24) { profileInput += input.asString(); return true; }
+        if (selectedTab == 11 && input.isValidChar() && soundSearch.length() < 40) { soundSearch += input.asString(); scroll = 0; return true; }
         if (selectedTab >= 2 && selectedTab <= 4 && input.isValidChar() && search.length() < 30) {
             search += input.asString();
             scroll = 0;
@@ -427,6 +538,12 @@ public class ClickGuiScreen extends Screen {
             EspConfig.save();
             return true;
         }
+        if (input.key() == GLFW.GLFW_KEY_F2 && selectedTab == 10) { friendInput = ""; return true; }
+        if (input.key() == GLFW.GLFW_KEY_P && selectedTab == 9) { profileInput = ""; return true; }
+        if (input.key() == GLFW.GLFW_KEY_S && selectedTab == 11) { soundSearch = ""; return true; }
+        if (input.key() == GLFW.GLFW_KEY_BACKSPACE && selectedTab == 10 && !friendInput.isEmpty()) { friendInput = friendInput.substring(0, friendInput.length()-1); return true; }
+        if (input.key() == GLFW.GLFW_KEY_BACKSPACE && selectedTab == 9 && !profileInput.isEmpty()) { profileInput = profileInput.substring(0, profileInput.length()-1); return true; }
+        if (input.key() == GLFW.GLFW_KEY_BACKSPACE && selectedTab == 11 && !soundSearch.isEmpty()) { soundSearch = soundSearch.substring(0, soundSearch.length()-1); return true; }
         if (input.key() == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
             search = search.substring(0, search.length() - 1);
             return true;
@@ -442,6 +559,7 @@ public class ClickGuiScreen extends Screen {
     @Override
     public void removed() {
         EspConfig.save();
+        saveUi();
     }
 
     @Override

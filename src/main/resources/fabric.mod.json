@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "adxis-utilitys",
+  "version": "${version}",
+  "name": "adxi´s utility´s",
+  "description": "Entity- und Mob-ESP mit Click-GUI. Nur dort verwenden, wo es erlaubt ist.",
+  "authors": ["adxi"],
+  "license": "CC0-1.0",
+  "icon": "assets/adxis-utilitys/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["com.adxis.utilitys.AdxiSUtilityS"] },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

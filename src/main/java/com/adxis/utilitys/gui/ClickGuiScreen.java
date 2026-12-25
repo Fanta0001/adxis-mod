@@ -23,13 +23,13 @@ public class ClickGuiScreen extends Screen {
     private static final String[] TABS = {"Allgemein", "Spieler", "Monster", "Tiere", "Sonstige", "Mace Swap", "T-Bot", "Stun Slam", "Pearl Catch"};
     private static boolean espExpanded = true;
     private static boolean combatExpanded = true;
-    private static final int ROW = 24;
-    private static final int TAB_WIDTH = 112;
-    private static final int ACCENT = 0xFF8B5CF6;
-    private static final int BG = 0xFF0B0F19;
-    private static final int PANEL = 0xFF111827;
-    private static final int SURFACE = 0xFF1A2232;
-    private static final int SURFACE_HOVER = 0xFF253047;
+    private static final int ROW = 29;
+    private static final int TAB_WIDTH = 148;
+    private static final int ACCENT = 0xFF7C5CFC;
+    private static final int BG = 0xFF0A0D16;
+    private static final int PANEL = 0xFF101725;
+    private static final int SURFACE = 0xFF151E2E;
+    private static final int SURFACE_HOVER = 0xFF222D43;
     private static final int TEXT = 0xFFF3F4F6;
     private static final int MUTED = 0xFF9CA3AF;
     private static int selectedTab = 0;
@@ -70,16 +70,16 @@ public class ClickGuiScreen extends Screen {
             }
         }
         creatures.sort(Comparator.comparing(Creature::name));
-        panelWidth = Math.min(540, width - 24);
-        panelHeight = Math.min(360, height - 24);
+        panelWidth = Math.min(680, width - 24);
+        panelHeight = Math.min(460, height - 24);
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
     }
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, width, height, 0xB8000000);
-        context.fill(0, 0, width, 2, 0x443B82F6);
+        context.fill(0, 0, width, height, 0xD0070A12);
+        context.fill(0, 0, width, 3, 0xFF7C5CFC);
     }
 
     @Override
@@ -90,23 +90,26 @@ public class ClickGuiScreen extends Screen {
         areas.clear();
 
         // Modern dark window with a purple accent and a compact status header.
+        context.fill(left + 4, top + 5, left + panelWidth + 4, top + panelHeight + 5, 0x66000000);
         context.fill(left, top, left + panelWidth, top + panelHeight, BG);
-        context.fill(left, top, left + panelWidth, top + 32, 0xFF151C2B);
-        context.fill(left, top, left + 3, top + panelHeight, ACCENT);
-        context.fill(left + 3, top + 32, left + panelWidth, top + 33, 0xFF2A3448);
-        context.drawTextWithShadow(textRenderer, "ADXiS", left + 12, top + 7, TEXT);
-        context.drawText(textRenderer, "UTILITYS  /  CLIENT MENU", left + 59, top + 10, MUTED, false);
-        int pillX = left + panelWidth - 68;
-        context.fill(pillX, top + 7, pillX + 56, top + 24, 0xFF202C3D);
-        context.fill(pillX + 6, top + 13, pillX + 11, top + 18, 0xFF34D399);
-        context.drawText(textRenderer, "READY", pillX + 15, top + 11, 0xFFB7F7D8, false);
+        context.fill(left, top, left + panelWidth, top + 38, 0xFF131B2A);
+        context.fill(left, top, left + 4, top + panelHeight, ACCENT);
+        context.fill(left + 4, top + 37, left + panelWidth, top + 38, 0xFF2B3650);
+        context.fill(left + 14, top + 10, left + 34, top + 29, ACCENT);
+        context.drawCenteredTextWithShadow(textRenderer, "A", left + 24, top + 15, TEXT);
+        context.drawTextWithShadow(textRenderer, "ADXiS", left + 42, top + 7, TEXT);
+        context.drawText(textRenderer, "UTILITY SUITE  /  CLIENT SETTINGS", left + 91, top + 11, MUTED, false);
+        int pillX = left + panelWidth - 82;
+        context.fill(pillX, top + 9, pillX + 68, top + 28, 0xFF1D2D35);
+        context.fill(pillX + 7, top + 16, pillX + 12, top + 21, 0xFF34D399);
+        context.drawText(textRenderer, "ONLINE", pillX + 17, top + 14, 0xFFB7F7D8, false);
 
         // Hierarchical sidebar: ESP and Kampf are expandable profile groups.
-        context.fill(left + 3, top + 33, left + TAB_WIDTH, top + panelHeight, PANEL);
-        context.drawText(textRenderer, "PROFILE", left + 12, top + 43, 0xFF778399, false);
-        int navX = left + 8;
-        int navW = TAB_WIDTH - 14;
-        int navY = top + 58;
+        context.fill(left + 4, top + 38, left + TAB_WIDTH + 4, top + panelHeight, PANEL);
+        context.drawText(textRenderer, "WORKSPACE", left + 14, top + 49, 0xFF778399, false);
+        int navX = left + 10;
+        int navW = TAB_WIDTH - 16;
+        int navY = top + 65;
         navY = profileHeader(context, navX, navY, navW, "ESP", espExpanded, true, mouseX, mouseY);
         if (espExpanded) {
             String[] espTabs = {"Allgemein", "Spieler", "Monster", "Tiere", "Sonstige"};
@@ -139,17 +142,19 @@ public class ClickGuiScreen extends Screen {
                 selectedTab = 8; scroll = 0; search = "";
             });
         }
-        context.drawText(textRenderer, "RIGHT SHIFT", left + 12, top + panelHeight - 22, 0xFF778399, false);
-        context.drawText(textRenderer, "zum Schließen", left + 12, top + panelHeight - 12, 0xFF778399, false);
+        context.fill(left + 12, top + panelHeight - 38, left + TAB_WIDTH - 8, top + panelHeight - 37, 0xFF2B3650);
+        context.drawText(textRenderer, "RIGHT SHIFT", left + 14, top + panelHeight - 29, 0xFFB8C2D6, false);
+        context.drawText(textRenderer, "Menü schließen", left + 14, top + panelHeight - 16, 0xFF778399, false);
 
         int x = left + TAB_WIDTH + 12;
         int w = panelWidth - TAB_WIDTH - 22;
-        context.drawTextWithShadow(textRenderer, TABS[selectedTab], x, top + 43, TEXT);
+        context.drawTextWithShadow(textRenderer, TABS[selectedTab], x, top + 48, TEXT);
         String[] hints = {"ESP / Übersicht und Darstellung", "ESP / Spieler hervorheben", "ESP / Feindliche Kreaturen", "ESP / Passive Kreaturen", "ESP / Weitere Entities", "Kampf / Mace Swap", "Kampf / T-Bot", "Kampf / Stun Slam", "Kampf / Pearl Catch"};
-        context.drawText(textRenderer, hints[selectedTab], x, top + 56, MUTED, false);
-        context.fill(x, top + 72, x + w, top + 73, 0xFF2A3448);
+        context.drawText(textRenderer, hints[selectedTab], x, top + 62, MUTED, false);
+        context.fill(x, top + 78, x + w, top + 79, 0xFF2A3448);
+        context.fill(x, top + 84, x + 44, top + 86, ACCENT);
 
-        int viewTop = top + 80;
+        int viewTop = top + 92;
         int viewBottom = top + panelHeight - 8;
         scroll = Math.max(0, Math.min(scroll, Math.max(0, contentHeight - (viewBottom - viewTop))));
         int tabAreas = areas.size();
@@ -163,8 +168,8 @@ public class ClickGuiScreen extends Screen {
     private int profileHeader(DrawContext context, int x, int y, int w, String label, boolean expanded,
                               boolean espProfile, int mouseX, int mouseY) {
         boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + ROW - 2;
-        context.fill(x, y, x + w, y + ROW - 2, hover ? SURFACE_HOVER : SURFACE);
-        context.fill(x, y, x + 2, y + ROW - 2, espProfile ? ACCENT : 0xFF38BDF8);
+        context.fill(x, y, x + w, y + ROW - 3, hover ? SURFACE_HOVER : SURFACE);
+        context.fill(x, y, x + 3, y + ROW - 3, espProfile ? ACCENT : 0xFF38BDF8);
         context.drawText(textRenderer, expanded ? "▾" : "▸", x + 8, y + 6, TEXT, false);
         context.drawText(textRenderer, label, x + 21, y + 6, TEXT, false);
         areas.add(new Area(x, y, w, v -> {
@@ -177,8 +182,8 @@ public class ClickGuiScreen extends Screen {
     private int navItem(DrawContext context, int x, int y, int w, String label, boolean selected,
                         int mouseX, int mouseY, Runnable action) {
         boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + ROW - 2;
-        context.fill(x, y, x + w, y + ROW - 2, selected ? 0xFF292342 : hover ? SURFACE_HOVER : PANEL);
-        if (selected) context.fill(x, y + 3, x + 2, y + ROW - 5, ACCENT);
+        context.fill(x, y, x + w, y + ROW - 3, selected ? 0xFF292342 : hover ? SURFACE_HOVER : PANEL);
+        if (selected) { context.fill(x, y + 4, x + 3, y + ROW - 7, ACCENT); context.fill(x + 3, y, x + w, y + ROW - 3, 0x332D2455); }
         context.drawText(textRenderer, label, x + 8, y + 6, selected ? TEXT : 0xFFD0D5DF, false);
         areas.add(new Area(x, y, w, v -> action.run(), false));
         return y + ROW - 1;
@@ -199,7 +204,7 @@ public class ClickGuiScreen extends Screen {
 
         if (selectedTab == 5) {
             y = toggle(context, x, y, w, "Mace-Swap aktivieren", config.maceSwap, () -> config.maceSwap = !config.maceSwap);
-            y = keybind(context, x, y, w, "Mace Swap Ein/Aus", config.maceSwapToggleKey, "mace");
+            y = modeSelector(context, x, y, w, "Auslöser", config.maceSwapTriggerMode, v -> config.maceSwapTriggerMode = v);
             y = slider(context, x, y, w, "Min. Fallhöhe", config.maceFall, 2, 30, v -> config.maceFall = v);
             context.drawText(textRenderer, "Modul: Mace Swap", x + 8, y + 3, MUTED, false);
             return y + ROW;
@@ -211,10 +216,9 @@ public class ClickGuiScreen extends Screen {
         }
         if (selectedTab == 7) {
             y = toggle(context, x, y, w, "Stun Slam aktivieren", config.stunSlam, () -> config.stunSlam = !config.stunSlam);
-            y = keybind(context, x, y, w, "Stun Slam Ein/Aus", config.stunSlamToggleKey, "stun");
-            y += ROW;
+            y = modeSelector(context, x, y, w, "Auslöser", config.stunSlamTriggerMode, v -> config.stunSlamTriggerMode = v);
             y = slider(context, x, y, w, "Switch-Verzögerung (ms)", config.stunSlamSwitchMs, 0, 1000, v -> config.stunSlamSwitchMs = v);
-            context.drawText(textRenderer, "Axt-Angriff → Mace-Angriff", x + 8, y + 3, MUTED, false);
+            context.drawText(textRenderer, "Automatisch beim Fallen gegen Schildhalter", x + 8, y + 3, MUTED, false);
             return y + ROW;
         }
         if (selectedTab == 8) {
@@ -263,10 +267,29 @@ public class ClickGuiScreen extends Screen {
         return y;
     }
 
+    private int modeSelector(DrawContext context, int x, int y, int w, String label, int mode, IntConsumer setter) {
+        context.fill(x, y, x + w, y + ROW - 3, SURFACE);
+        context.drawText(textRenderer, label, x + 10, y + 8, TEXT, false);
+        int buttonW = Math.max(72, (w - 132) / 2);
+        int bx = x + 126;
+        int by = y + 4;
+        int bh = ROW - 11;
+        boolean autoHover = renderMouseX >= bx && renderMouseX < bx + buttonW && renderMouseY >= by && renderMouseY < by + bh;
+        boolean clickHover = renderMouseX >= bx + buttonW + 4 && renderMouseX < bx + buttonW * 2 + 4 && renderMouseY >= by && renderMouseY < by + bh;
+        context.fill(bx, by, bx + buttonW, by + bh, mode == 0 ? ACCENT : autoHover ? SURFACE_HOVER : 0xFF202A3B);
+        context.fill(bx + buttonW + 4, by, bx + buttonW * 2 + 4, by + bh, mode == 1 ? ACCENT : clickHover ? SURFACE_HOVER : 0xFF202A3B);
+        context.drawCenteredTextWithShadow(textRenderer, "Auto", bx + buttonW / 2, by + 5, TEXT);
+        context.drawCenteredTextWithShadow(textRenderer, "Linksklick", bx + buttonW + 4 + buttonW / 2, by + 5, TEXT);
+        areas.add(new Area(bx, by, buttonW, v -> setter.accept(0), false));
+        areas.add(new Area(bx + buttonW + 4, by, buttonW, v -> setter.accept(1), false));
+        return y + ROW;
+    }
+
     private int keybind(DrawContext context, int x, int y, int w, String label, int key, String target) {
         boolean waiting = target.equals(waitingForKey);
-        context.fill(x, y, x + w, y + ROW - 2, hovered(x, y, w) ? SURFACE_HOVER : SURFACE);
-        context.drawText(textRenderer, label, x + 8, y + 7, TEXT, false);
+        context.fill(x, y, x + w, y + ROW - 3, hovered(x, y, w) ? SURFACE_HOVER : SURFACE);
+        context.fill(x, y, x + 2, y + ROW - 3, ACCENT);
+        context.drawText(textRenderer, label, x + 10, y + 9, TEXT, false);
         String keyName = waiting ? "Taste drücken…" : keyName(key);
         context.drawText(textRenderer, keyName, x + w - textRenderer.getWidth(keyName) - 8, y + 7,
                 waiting ? 0xFFFBBF24 : 0xFFC4B5FD, false);
@@ -300,26 +323,27 @@ public class ClickGuiScreen extends Screen {
     }
 
     private int toggle(DrawContext context, int x, int y, int w, String label, boolean on, Runnable action) {
-        context.fill(x, y, x + w, y + ROW - 2, hovered(x, y, w) ? SURFACE_HOVER : SURFACE);
-        context.drawText(textRenderer, label, x + 8, y + 7, TEXT, false);
-        int sx = x + w - 34;
-        context.fill(sx, y + 5, sx + 25, y + 18, on ? 0xFF5B3FC4 : 0xFF3B4557);
-        int knob = on ? sx + 14 : sx + 2;
-        context.fill(knob, y + 7, knob + 9, y + 16, 0xFFF9FAFB);
-        if (on) context.fill(sx + 3, y + 2, sx + 22, y + 3, 0xFFB7A7FF);
+        context.fill(x, y, x + w, y + ROW - 3, hovered(x, y, w) ? SURFACE_HOVER : SURFACE);
+        context.fill(x, y, x + 2, y + ROW - 3, on ? ACCENT : 0xFF344158);
+        context.drawText(textRenderer, label, x + 10, y + 9, TEXT, false);
+        int sx = x + w - 39;
+        context.fill(sx, y + 7, sx + 29, y + 21, on ? 0xFF5140A8 : 0xFF354155);
+        int knob = on ? sx + 16 : sx + 2;
+        context.fill(knob, y + 9, knob + 11, y + 19, 0xFFF9FAFB);
+        if (on) context.fill(sx + 3, y + 3, sx + 26, y + 4, 0xFFB7A7FF);
         areas.add(new Area(x, y, w, v -> action.run(), false));
         return y + ROW;
     }
 
     private int slider(DrawContext context, int x, int y, int w, String label, int value, int min, int max,
                        IntConsumer setter) {
-        context.fill(x, y, x + w, y + ROW - 2, hovered(x, y, w) ? SURFACE_HOVER : SURFACE);
-        context.drawText(textRenderer, label, x + 8, y + 4, TEXT, false);
+        context.fill(x, y, x + w, y + ROW - 3, hovered(x, y, w) ? SURFACE_HOVER : SURFACE);
+        context.drawText(textRenderer, label, x + 10, y + 5, TEXT, false);
         String valueText = Integer.toString(value);
         context.drawText(textRenderer, valueText, x + w - textRenderer.getWidth(valueText) - 8, y + 4, 0xFFC4B5FD, false);
         int trackX = x + 8;
         int trackW = Math.max(1, w - 16);
-        int trackY = y + 17;
+        int trackY = y + 21;
         context.fill(trackX, trackY, trackX + trackW, trackY + 3, 0xFF354155);
         double part = max == min ? 0 : (double) (value - min) / (max - min);
         int filled = (int) Math.round(trackW * Math.max(0, Math.min(1, part)));
@@ -388,7 +412,6 @@ public class ClickGuiScreen extends Screen {
             EspConfig config = EspConfig.get();
             if (waitingForKey.equals("esp")) config.espToggleKey = input.key();
             else if (waitingForKey.equals("mace")) config.maceSwapToggleKey = input.key();
-            else if (waitingForKey.equals("stun")) config.stunSlamToggleKey = input.key();
             else if (waitingForKey.equals("pearl")) config.pearlCatchToggleKey = input.key();
             waitingForKey = null;
             EspConfig.save();

@@ -74,17 +74,29 @@ public final class Combat {
             return;
         }
 
-        if (!config.tBot && !config.maceSwap) return;
+        if (!config.tBot && !config.maceSwap && !config.stunSlam) return;
         if (client.currentScreen != null || player.isUsingItem() || player.isSpectator()) return;
         if (!(client.crosshairTarget instanceof EntityHitResult hit)) return;
 
         Entity target = hit.getEntity();
         if (!(target instanceof PlayerEntity) && !(target instanceof Monster)) return;
         if (!target.isAlive() || target == player) return;
+
+        // Automatic Stun Slam: while falling, prioritize targets holding a shield.
+        if (config.stunSlam && (config.stunSlamTriggerMode == 0 || client.options.attackKey.isPressed())
+                && !player.isOnGround() && player.fallDistance > 0.0f
+                && !player.isGliding() && isHoldingShield(target)
+                && player.getAttackCooldownProgress(0.5f) >= 1.0f) {
+            startStunSlam(client, target);
+            return;
+        }
+
         if (!isWeapon(player.getMainHandStack())) return;
         if (player.getAttackCooldownProgress(0.5f) < 1.0f) return;
 
-        boolean smash = config.maceSwap && player.fallDistance >= config.maceFall
+        boolean smash = config.maceSwap
+                && (config.maceSwapTriggerMode == 0 || client.options.attackKey.isPressed())
+                && player.fallDistance >= config.maceFall
                 && !player.isOnGround() && !player.isGliding();
         // Enchantment is optional: any mace in the hotbar can be selected.
         int maceSlot = smash ? findMace(player) : -1;
@@ -107,23 +119,26 @@ public final class Combat {
         wait = 2;
     }
 
-    /** Starts axe-hit then mace-hit. The delay is measured in milliseconds. */
-    public static void startStunSlam() {
-        MinecraftClient client = MinecraftClient.getInstance();
+    /** Starts axe-hit then mace-hit against a shield holder while the player is falling. */
+    private static void startStunSlam(MinecraftClient client, Entity target) {
         if (client.player == null || client.world == null || client.interactionManager == null
-                || client.currentScreen != null || sequence != Sequence.NONE) return;
-        if (!(client.crosshairTarget instanceof EntityHitResult hit)) return;
-        Entity target = hit.getEntity();
-        if (!(target instanceof PlayerEntity) && !(target instanceof Monster)) return;
-        int axeSlot = findAxe(client.player);
-        if (axeSlot < 0 || findItem(client.player, Items.MACE) < 0) return;
-        client.player.getInventory().setSelectedSlot(axeSlot);
-        client.interactionManager.attackEntity(client.player, target);
-        client.player.swingHand(Hand.MAIN_HAND);
+                || client.currentScreen != null || sequence != Sequence.NONE || !target.isAlive()) return;
+        ClientPlayerEntity player = client.player;
+        int axeSlot = findAxe(player);
+        if (axeSlot < 0 || findItem(player, Items.MACE) < 0) return;
+        player.getInventory().setSelectedSlot(axeSlot);
+        client.interactionManager.attackEntity(player, target);
+        player.swingHand(Hand.MAIN_HAND);
         EspConfig config = EspConfig.get();
         sequenceTarget = target;
         sequence = Sequence.STUN_WAIT;
         sequenceAtNanos = System.nanoTime() + config.stunSlamSwitchMs * 1_000_000L;
+    }
+
+    private static boolean isHoldingShield(Entity target) {
+        if (!(target instanceof PlayerEntity player)) return false;
+        return player.getMainHandStack().isOf(Items.SHIELD)
+                || player.getOffHandStack().isOf(Items.SHIELD);
     }
 
     /** Throws an ender pearl, then switches to and throws a wind charge. */

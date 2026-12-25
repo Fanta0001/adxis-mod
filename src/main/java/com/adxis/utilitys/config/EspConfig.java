@@ -54,10 +54,14 @@ public class EspConfig {
     public int tBotRange = 30;
     public int tBotChance = 100;
     public boolean maceSwap = false;
+    /** 0 = automatisch, 1 = nur bei gehaltenem Linksklick. */
+    public int maceSwapTriggerMode = 0;
     public int maceFall = 3;
 
     // Click-GUI settings for the requested additional combat modules.
     public boolean stunSlam = false;
+    /** 0 = automatisch, 1 = nur bei gehaltenem Linksklick. */
+    public int stunSlamTriggerMode = 0;
     public int stunSlamToggleKey = 0;
     public int stunSlamSwitchMs = 50;
     public transient boolean stunSlamKeyWasDown = false;
@@ -132,6 +136,8 @@ public class EspConfig {
         tBotRange = clamp(tBotRange, 10, 30);
         tBotChance = clamp(tBotChance, 1, 100);
         maceFall = clamp(maceFall, 2, 30);
+        maceSwapTriggerMode = clamp(maceSwapTriggerMode, 0, 1);
+        stunSlamTriggerMode = clamp(stunSlamTriggerMode, 0, 1);
         stunSlamSwitchMs = clamp(stunSlamSwitchMs, 0, 1000);
         pearlCatchSwitchMs = clamp(pearlCatchSwitchMs, 0, 1000);
     }

@@ -53,6 +53,7 @@ public class ClickGuiScreen extends Screen {
     private int contentHeight;
     private int left, top, panelWidth, panelHeight;
     private int renderMouseX, renderMouseY;
+    private String waitingForKey = null;
 
     public ClickGuiScreen(KeyBinding menuKey) {
         super(Text.literal("AdxiS Utilitys"));
@@ -181,6 +182,7 @@ public class ClickGuiScreen extends Screen {
         EspConfig config = EspConfig.get();
         if (selectedTab == 0) {
             y = toggle(context, x, y, w, "ESP insgesamt", config.master, () -> config.master = !config.master);
+            y = keybind(context, x, y, w, "ESP Ein/Aus", config.espToggleKey, "esp");
             y = toggle(context, x, y, w, "Spielernamen", config.showNames, () -> config.showNames = !config.showNames);
             y = toggle(context, x, y, w, "Entfernung", config.showDistance, () -> config.showDistance = !config.showDistance);
             y = toggle(context, x, y, w, "Boxen füllen", config.fill, () -> config.fill = !config.fill);
@@ -191,6 +193,7 @@ public class ClickGuiScreen extends Screen {
 
         if (selectedTab == 5) {
             y = toggle(context, x, y, w, "Mace-Swap aktivieren", config.maceSwap, () -> config.maceSwap = !config.maceSwap);
+            y = keybind(context, x, y, w, "Mace Swap Ein/Aus", config.maceSwapToggleKey, "mace");
             y = slider(context, x, y, w, "Min. Fallhöhe", config.maceFall, 2, 30, v -> config.maceFall = v);
             context.drawText(textRenderer, "Modul: Mace Swap", x + 8, y + 3, MUTED, false);
             return y + ROW;
@@ -236,6 +239,31 @@ public class ClickGuiScreen extends Screen {
             });
         }
         return y;
+    }
+
+    private int keybind(DrawContext context, int x, int y, int w, String label, int key, String target) {
+        boolean waiting = target.equals(waitingForKey);
+        context.fill(x, y, x + w, y + ROW - 2, hovered(x, y, w) ? SURFACE_HOVER : SURFACE);
+        context.drawText(textRenderer, label, x + 8, y + 7, TEXT, false);
+        String keyName = waiting ? "Taste drücken…" : keyName(key);
+        context.drawText(textRenderer, keyName, x + w - textRenderer.getWidth(keyName) - 8, y + 7,
+                waiting ? 0xFFFBBF24 : 0xFFC4B5FD, false);
+        areas.add(new Area(x, y, w, v -> waitingForKey = target, false));
+        return y + ROW;
+    }
+
+    private String keyName(int key) {
+        if (key == 0) return "Nicht belegt";
+        String name = GLFW.glfwGetKeyName(key, 0);
+        if (name != null) return name.toUpperCase(Locale.ROOT);
+        return switch (key) {
+            case GLFW.GLFW_KEY_RIGHT_SHIFT -> "RIGHT SHIFT";
+            case GLFW.GLFW_KEY_LEFT_SHIFT -> "LEFT SHIFT";
+            case GLFW.GLFW_KEY_SPACE -> "SPACE";
+            case GLFW.GLFW_KEY_TAB -> "TAB";
+            case GLFW.GLFW_KEY_ESCAPE -> "ESC";
+            default -> "Taste " + key;
+        };
     }
 
     private boolean hovered(int x, int y, int w) {
@@ -330,6 +358,18 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyInput input) {
+        if (waitingForKey != null) {
+            if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+                waitingForKey = null;
+                return true;
+            }
+            EspConfig config = EspConfig.get();
+            if (waitingForKey.equals("esp")) config.espToggleKey = input.key();
+            else if (waitingForKey.equals("mace")) config.maceSwapToggleKey = input.key();
+            waitingForKey = null;
+            EspConfig.save();
+            return true;
+        }
         if (input.key() == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
             search = search.substring(0, search.length() - 1);
             return true;

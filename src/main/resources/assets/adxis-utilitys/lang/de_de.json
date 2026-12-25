@@ -1,4 +1,6 @@
 {
   "key.category.adxis-utilitys.main": "adxi´s utility´s",
-  "key.adxis-utilitys.menu": "ESP-Menü öffnen"
+  "key.adxis-utilitys.menu": "ESP-Menü öffnen",
+  "key.adxis-utilitys.toggle_esp": "ESP ein-/ausschalten",
+  "key.adxis-utilitys.toggle_mace_swap": "Mace Swap ein-/ausschalten"
 }

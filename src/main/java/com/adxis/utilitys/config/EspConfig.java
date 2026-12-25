@@ -56,6 +56,12 @@ public class EspConfig {
     public boolean maceSwap = false;
     public int maceFall = 3;
 
+    /** GLFW key codes; zero means unassigned. Changed only from the Click GUI. */
+    public int espToggleKey = 0;
+    public int maceSwapToggleKey = 0;
+    public transient boolean espKeyWasDown = false;
+    public transient boolean maceSwapKeyWasDown = false;
+
     public Group players = new Group(true, 0, 200, 255);
     public Group monsters = new Group(true, 255, 60, 60);
     public Group animals = new Group(true, 80, 230, 100);

@@ -35,6 +35,26 @@ public class AdxiSUtilityS implements ClientModInitializer {
                     client.setScreen(new ClickGuiScreen(menuKey));
                 }
             }
+            EspConfig config = EspConfig.get();
+            if (client.currentScreen == null) {
+                long window = client.getWindow().getHandle();
+                if (config.espToggleKey > 0 && org.lwjgl.glfw.GLFW.glfwGetKey(window, config.espToggleKey) == GLFW.GLFW_PRESS
+                        && config.espKeyWasDown == false) {
+                    config.master = !config.master;
+                    config.espKeyWasDown = true;
+                    EspConfig.save();
+                } else if (config.espToggleKey > 0 && org.lwjgl.glfw.GLFW.glfwGetKey(window, config.espToggleKey) == GLFW.GLFW_RELEASE) {
+                    config.espKeyWasDown = false;
+                }
+                if (config.maceSwapToggleKey > 0 && org.lwjgl.glfw.GLFW.glfwGetKey(window, config.maceSwapToggleKey) == GLFW.GLFW_PRESS
+                        && !config.maceSwapKeyWasDown) {
+                    config.maceSwap = !config.maceSwap;
+                    config.maceSwapKeyWasDown = true;
+                    EspConfig.save();
+                } else if (config.maceSwapToggleKey > 0 && org.lwjgl.glfw.GLFW.glfwGetKey(window, config.maceSwapToggleKey) == GLFW.GLFW_RELEASE) {
+                    config.maceSwapKeyWasDown = false;
+                }
+            }
         });
 
         // Gizmos, die hier erzeugt werden, gelten genau für den aktuellen Frame.

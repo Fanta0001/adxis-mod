@@ -1,0 +1,8 @@
+AdxiS Utilitys – Modul-Keybinds
+
+Die Keybinds für ESP und Mace Swap werden ausschließlich in der Click GUI geändert.
+Öffne die GUI mit Rechts-Shift.
+- ESP: Profil ESP > Allgemein > ESP Ein/Aus anklicken und gewünschte Taste drücken.
+- Mace Swap: Profil Kampf > Mace Swap > Mace Swap Ein/Aus anklicken und gewünschte Taste drücken.
+Mit Escape während der Tastenaufnahme wird abgebrochen.
+Die gewählten Tasten werden in der Mod-Konfiguration gespeichert.

@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.function.IntConsumer;
 
 public class ClickGuiScreen extends Screen {
-    private static final String[] TABS = {"Allgemein", "Spieler", "Monster", "Tiere", "Sonstige"};
+    private static final String[] TABS = {"Allgemein", "Spieler", "Monster", "Tiere", "Sonstige", "Kampf"};
     private static final int ROW = 18;
     private static final int TAB_WIDTH = 80;
     private static final int ACCENT = 0xFF4F8CFF;
@@ -117,6 +117,14 @@ public class ClickGuiScreen extends Screen {
             y = slider(context, x, y, w, "Max. Entfernung", config.maxDistance, 8, 512, v -> config.maxDistance = v);
             y = slider(context, x, y, w, "Linienbreite", config.lineWidth, 1, 6, v -> config.lineWidth = v);
             return slider(context, x, y, w, "Textgröße %", config.textSize, 50, 200, v -> config.textSize = v);
+        }
+
+        if (selectedTab == 5) {
+            y = toggle(context, x, y, w, "T-Bot (nur Monster)", config.tBot, () -> config.tBot = !config.tBot);
+            y = slider(context, x, y, w, "Reichweite x0,1", config.tBotRange, 10, 30, v -> config.tBotRange = v);
+            y = slider(context, x, y, w, "Chance %", config.tBotChance, 1, 100, v -> config.tBotChance = v);
+            y = toggle(context, x, y, w, "Mace-Swap (Density)", config.maceSwap, () -> config.maceSwap = !config.maceSwap);
+            return slider(context, x, y, w, "Min. Fallhöhe", config.maceFall, 2, 30, v -> config.maceFall = v);
         }
 
         EspConfig.Group group = switch (selectedTab) {
@@ -223,7 +231,7 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean charTyped(CharInput input) {
-        if (selectedTab >= 2 && input.isValidChar() && search.length() < 30) {
+        if (selectedTab >= 2 && selectedTab <= 4 && input.isValidChar() && search.length() < 30) {
             search += input.asString();
             scroll = 0;
             return true;

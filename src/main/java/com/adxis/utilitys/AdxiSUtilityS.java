@@ -1,5 +1,6 @@
 package com.adxis.utilitys;
 
+import com.adxis.utilitys.combat.Combat;
 import com.adxis.utilitys.config.EspConfig;
 import com.adxis.utilitys.esp.EspRenderer;
 import com.adxis.utilitys.gui.ClickGuiScreen;
@@ -25,6 +26,8 @@ public class AdxiSUtilityS implements ClientModInitializer {
         KeyBinding.Category category = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
         KeyBinding menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.adxis-utilitys.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+
+        ClientTickEvents.START_CLIENT_TICK.register(Combat::tick);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menuKey.wasPressed()) {

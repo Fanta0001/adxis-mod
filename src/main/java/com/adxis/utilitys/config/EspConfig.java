@@ -49,6 +49,13 @@ public class EspConfig {
     public int lineWidth = 2;
     public int textSize = 100;
 
+    public boolean tBot = false;
+    /** Reichweite in Zehntelblöcken (30 = 3,0 Blöcke). */
+    public int tBotRange = 30;
+    public int tBotChance = 100;
+    public boolean maceSwap = false;
+    public int maceFall = 3;
+
     public Group players = new Group(true, 0, 200, 255);
     public Group monsters = new Group(true, 255, 60, 60);
     public Group animals = new Group(true, 80, 230, 100);
@@ -106,6 +113,9 @@ public class EspConfig {
         maxDistance = clamp(maxDistance, 8, 512);
         lineWidth = clamp(lineWidth, 1, 6);
         textSize = clamp(textSize, 50, 200);
+        tBotRange = clamp(tBotRange, 10, 30);
+        tBotChance = clamp(tBotChance, 1, 100);
+        maceFall = clamp(maceFall, 2, 30);
     }
 
     private static int clamp(int value, int min, int max) {

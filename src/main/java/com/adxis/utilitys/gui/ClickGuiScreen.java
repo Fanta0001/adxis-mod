@@ -206,6 +206,8 @@ public class ClickGuiScreen extends Screen {
             y = toggle(context, x, y, w, "Mace-Swap aktivieren", config.maceSwap, () -> config.maceSwap = !config.maceSwap);
             y = modeSelector(context, x, y, w, "Auslöser", config.maceSwapTriggerMode, v -> config.maceSwapTriggerMode = v);
             y = slider(context, x, y, w, "Min. Fallhöhe", config.maceFall, 2, 30, v -> config.maceFall = v);
+            y = slider(context, x, y, w, "Switch-Verzögerung (ms)", config.maceSwapSwitchMs, 0, 1000, v -> config.maceSwapSwitchMs = v);
+            y = slider(context, x, y, w, "Ziel-Toleranz (cm)", config.maceSwapTargetTolerance, 0, 100, v -> config.maceSwapTargetTolerance = v);
             context.drawText(textRenderer, "Modul: Mace Swap", x + 8, y + 3, MUTED, false);
             return y + ROW;
         }
@@ -218,6 +220,7 @@ public class ClickGuiScreen extends Screen {
             y = toggle(context, x, y, w, "Stun Slam aktivieren", config.stunSlam, () -> config.stunSlam = !config.stunSlam);
             y = modeSelector(context, x, y, w, "Auslöser", config.stunSlamTriggerMode, v -> config.stunSlamTriggerMode = v);
             y = slider(context, x, y, w, "Switch-Verzögerung (ms)", config.stunSlamSwitchMs, 0, 1000, v -> config.stunSlamSwitchMs = v);
+            y = slider(context, x, y, w, "Ziel-Toleranz (cm)", config.stunSlamTargetTolerance, 0, 100, v -> config.stunSlamTargetTolerance = v);
             context.drawText(textRenderer, "Automatisch beim Fallen gegen Schildhalter", x + 8, y + 3, MUTED, false);
             return y + ROW;
         }
@@ -410,9 +413,16 @@ public class ClickGuiScreen extends Screen {
                 return true;
             }
             EspConfig config = EspConfig.get();
-            if (waitingForKey.equals("esp")) config.espToggleKey = input.key();
-            else if (waitingForKey.equals("mace")) config.maceSwapToggleKey = input.key();
-            else if (waitingForKey.equals("pearl")) config.pearlCatchToggleKey = input.key();
+            if (input.key() == GLFW.GLFW_KEY_BACKSPACE || input.key() == GLFW.GLFW_KEY_DELETE) {
+                // Backspace/Delete removes the selected trigger keybind entirely.
+                if (waitingForKey.equals("esp")) config.espToggleKey = 0;
+                else if (waitingForKey.equals("mace")) config.maceSwapToggleKey = 0;
+                else if (waitingForKey.equals("pearl")) config.pearlCatchToggleKey = 0;
+            } else {
+                if (waitingForKey.equals("esp")) config.espToggleKey = input.key();
+                else if (waitingForKey.equals("mace")) config.maceSwapToggleKey = input.key();
+                else if (waitingForKey.equals("pearl")) config.pearlCatchToggleKey = input.key();
+            }
             waitingForKey = null;
             EspConfig.save();
             return true;

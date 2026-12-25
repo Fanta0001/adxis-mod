@@ -57,6 +57,9 @@ public class EspConfig {
     /** 0 = automatisch, 1 = nur bei gehaltenem Linksklick. */
     public int maceSwapTriggerMode = 0;
     public int maceFall = 3;
+    public int maceSwapSwitchMs = 50;
+    /** Zusätzliche Ziel-Toleranz für Mace Swap in Zentimetern. */
+    public int maceSwapTargetTolerance = 0;
 
     // Click-GUI settings for the requested additional combat modules.
     public boolean stunSlam = false;
@@ -64,6 +67,8 @@ public class EspConfig {
     public int stunSlamTriggerMode = 0;
     public int stunSlamToggleKey = 0;
     public int stunSlamSwitchMs = 50;
+    /** Zusätzliche Ziel-Toleranz für Stun Slam in Zentimetern. */
+    public int stunSlamTargetTolerance = 0;
     public transient boolean stunSlamKeyWasDown = false;
     public boolean pearlCatch = false;
     public int pearlCatchToggleKey = 0;
@@ -136,9 +141,12 @@ public class EspConfig {
         tBotRange = clamp(tBotRange, 10, 30);
         tBotChance = clamp(tBotChance, 1, 100);
         maceFall = clamp(maceFall, 2, 30);
+        maceSwapSwitchMs = clamp(maceSwapSwitchMs, 0, 1000);
+        maceSwapTargetTolerance = clamp(maceSwapTargetTolerance, 0, 100);
         maceSwapTriggerMode = clamp(maceSwapTriggerMode, 0, 1);
         stunSlamTriggerMode = clamp(stunSlamTriggerMode, 0, 1);
         stunSlamSwitchMs = clamp(stunSlamSwitchMs, 0, 1000);
+        stunSlamTargetTolerance = clamp(stunSlamTargetTolerance, 0, 100);
         pearlCatchSwitchMs = clamp(pearlCatchSwitchMs, 0, 1000);
     }
 

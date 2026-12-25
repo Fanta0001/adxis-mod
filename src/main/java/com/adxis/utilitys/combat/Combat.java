@@ -10,6 +10,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.Hand;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.hit.EntityHitResult;
 
 import java.util.concurrent.ThreadLocalRandom;
@@ -19,7 +21,7 @@ public final class Combat {
     private static int returnSlot = -1;
     private static int wait;
 
-    private enum Sequence { NONE, STUN_WAIT, PEARL_WAIT }
+    private enum Sequence { NONE, STUN_WAIT, MACE_WAIT, PEARL_WAIT }
     private static Sequence sequence = Sequence.NONE;
     private static long sequenceAtNanos;
     private static int sequenceSlot = -1;
@@ -51,6 +53,15 @@ public final class Combat {
                 sequenceTarget = null;
                 return;
             }
+            if (sequence == Sequence.MACE_WAIT) {
+                if (sequenceTarget != null && sequenceTarget.isAlive() && client.currentScreen == null) {
+                    client.interactionManager.attackEntity(player, sequenceTarget);
+                    player.swingHand(Hand.MAIN_HAND);
+                }
+                sequence = Sequence.NONE;
+                sequenceTarget = null;
+                return;
+            }
             if (sequence == Sequence.PEARL_WAIT) {
                 int windSlot = findItem(player, Items.WIND_CHARGE);
                 if (windSlot >= 0) {
@@ -76,28 +87,38 @@ public final class Combat {
 
         if (!config.tBot && !config.maceSwap && !config.stunSlam) return;
         if (client.currentScreen != null || player.isUsingItem() || player.isSpectator()) return;
-        if (!(client.crosshairTarget instanceof EntityHitResult hit)) return;
-
-        Entity target = hit.getEntity();
+        Entity target = null;
+        if (client.crosshairTarget instanceof EntityHitResult hit) {
+            target = hit.getEntity();
+        }
+        // If the crosshair is just beside the actual hitbox, optionally accept a
+        // nearby target for Mace Swap / Stun Slam using the configured tolerance.
+        int toleranceCm = Math.max(
+                config.stunSlam ? config.stunSlamTargetTolerance : 0,
+                config.maceSwap ? config.maceSwapTargetTolerance : 0);
+        if (!isValidTarget(target, player) && toleranceCm > 0) {
+            target = findTargetNearCrosshair(client, toleranceCm / 100.0);
+        }
+        if (!isValidTarget(target, player)) return;
         if (!(target instanceof PlayerEntity) && !(target instanceof Monster)) return;
         if (!target.isAlive() || target == player) return;
 
         // Automatic Stun Slam: while falling, prioritize targets holding a shield.
         if (config.stunSlam && (config.stunSlamTriggerMode == 0 || client.options.attackKey.isPressed())
                 && !player.isOnGround() && player.fallDistance > 0.0f
-                && !player.isGliding() && isHoldingShield(target)
-                && player.getAttackCooldownProgress(0.5f) >= 1.0f) {
+                && !player.isGliding() && isHoldingShield(target)) {
             startStunSlam(client, target);
             return;
         }
 
         if (!isWeapon(player.getMainHandStack())) return;
-        if (player.getAttackCooldownProgress(0.5f) < 1.0f) return;
-
         boolean smash = config.maceSwap
                 && (config.maceSwapTriggerMode == 0 || client.options.attackKey.isPressed())
                 && player.fallDistance >= config.maceFall
                 && !player.isOnGround() && !player.isGliding();
+        // Keep the normal cooldown requirement for T-Bot/ordinary attacks,
+        // but do not block the Mace Swap sequence on the held item's cooldown.
+        if (player.getAttackCooldownProgress(0.5f) < 1.0f && !smash) return;
         // Enchantment is optional: any mace in the hotbar can be selected.
         int maceSlot = smash ? findMace(player) : -1;
 
@@ -112,11 +133,43 @@ public final class Combat {
         } else if (maceSlot != player.getInventory().getSelectedSlot()) {
             returnSlot = player.getInventory().getSelectedSlot();
             player.getInventory().setSelectedSlot(maceSlot);
+            sequenceTarget = target;
+            sequence = Sequence.MACE_WAIT;
+            sequenceAtNanos = System.nanoTime() + config.maceSwapSwitchMs * 1_000_000L;
+            return;
         }
 
         client.interactionManager.attackEntity(player, target);
         player.swingHand(Hand.MAIN_HAND);
         wait = 2;
+    }
+
+    private static boolean isValidTarget(Entity target, ClientPlayerEntity player) {
+        return target != null && target != player && target.isAlive()
+                && (target instanceof PlayerEntity || target instanceof Monster);
+    }
+
+    /** Finds the closest eligible entity intersecting a slightly expanded view ray. */
+    private static Entity findTargetNearCrosshair(MinecraftClient client, double tolerance) {
+        ClientPlayerEntity player = client.player;
+        if (player == null || client.world == null) return null;
+        Vec3d start = player.getEyePos();
+        Vec3d end = start.add(player.getRotationVec(1.0f).multiply(4.5));
+        Box search = player.getBoundingBox().stretch(player.getRotationVec(1.0f).multiply(4.5))
+                .expand(1.0 + tolerance);
+        Entity best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Entity candidate : client.world.getOtherEntities(player, search,
+                e -> e.isAlive() && (e instanceof PlayerEntity || e instanceof Monster))) {
+            var intercept = candidate.getBoundingBox().expand(tolerance).raycast(start, end);
+            if (intercept.isEmpty()) continue;
+            double distance = start.squaredDistanceTo(intercept.get());
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = candidate;
+            }
+        }
+        return best;
     }
 
     /** Starts axe-hit then mace-hit against a shield holder while the player is falling. */
@@ -126,6 +179,9 @@ public final class Combat {
         ClientPlayerEntity player = client.player;
         int axeSlot = findAxe(player);
         if (axeSlot < 0 || findItem(player, Items.MACE) < 0) return;
+        // Remember the user's originally selected hotbar slot so it can be restored
+        // after the mace hit completes.
+        returnSlot = player.getInventory().getSelectedSlot();
         player.getInventory().setSelectedSlot(axeSlot);
         client.interactionManager.attackEntity(player, target);
         player.swingHand(Hand.MAIN_HAND);

@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.function.IntConsumer;
 
 public class ClickGuiScreen extends Screen {
-    private static final String[] TABS = {"Allgemein", "Spieler", "Monster", "Tiere", "Sonstige", "Mace Swap", "T-Bot"};
+    private static final String[] TABS = {"Allgemein", "Spieler", "Monster", "Tiere", "Sonstige", "Mace Swap", "T-Bot", "Stun Slam", "Pearl Catch"};
     private static boolean espExpanded = true;
     private static boolean combatExpanded = true;
     private static final int ROW = 24;
@@ -132,6 +132,12 @@ public class ClickGuiScreen extends Screen {
                 scroll = 0;
                 search = "";
             });
+            navY = navItem(context, navX + 8, navY, navW - 8, "Stun Slam", selectedTab == 7, mouseX, mouseY, () -> {
+                selectedTab = 7; scroll = 0; search = "";
+            });
+            navY = navItem(context, navX + 8, navY, navW - 8, "Pearl Catch", selectedTab == 8, mouseX, mouseY, () -> {
+                selectedTab = 8; scroll = 0; search = "";
+            });
         }
         context.drawText(textRenderer, "RIGHT SHIFT", left + 12, top + panelHeight - 22, 0xFF778399, false);
         context.drawText(textRenderer, "zum Schließen", left + 12, top + panelHeight - 12, 0xFF778399, false);
@@ -139,7 +145,7 @@ public class ClickGuiScreen extends Screen {
         int x = left + TAB_WIDTH + 12;
         int w = panelWidth - TAB_WIDTH - 22;
         context.drawTextWithShadow(textRenderer, TABS[selectedTab], x, top + 43, TEXT);
-        String[] hints = {"ESP / Übersicht und Darstellung", "ESP / Spieler hervorheben", "ESP / Feindliche Kreaturen", "ESP / Passive Kreaturen", "ESP / Weitere Entities", "Kampf / Mace Swap", "Kampf / T-Bot"};
+        String[] hints = {"ESP / Übersicht und Darstellung", "ESP / Spieler hervorheben", "ESP / Feindliche Kreaturen", "ESP / Passive Kreaturen", "ESP / Weitere Entities", "Kampf / Mace Swap", "Kampf / T-Bot", "Kampf / Stun Slam", "Kampf / Pearl Catch"};
         context.drawText(textRenderer, hints[selectedTab], x, top + 56, MUTED, false);
         context.fill(x, top + 72, x + w, top + 73, 0xFF2A3448);
 
@@ -202,6 +208,22 @@ public class ClickGuiScreen extends Screen {
             y = toggle(context, x, y, w, "T-Bot aktivieren", config.tBot, () -> config.tBot = !config.tBot);
             y = slider(context, x, y, w, "Reichweite x0,1", config.tBotRange, 10, 30, v -> config.tBotRange = v);
             return slider(context, x, y, w, "Chance %", config.tBotChance, 1, 100, v -> config.tBotChance = v);
+        }
+        if (selectedTab == 7) {
+            y = toggle(context, x, y, w, "Stun Slam aktivieren", config.stunSlam, () -> config.stunSlam = !config.stunSlam);
+            y = keybind(context, x, y, w, "Stun Slam Ein/Aus", config.stunSlamToggleKey, "stun");
+            y += ROW;
+            y = slider(context, x, y, w, "Switch-Verzögerung (ms)", config.stunSlamSwitchMs, 0, 1000, v -> config.stunSlamSwitchMs = v);
+            context.drawText(textRenderer, "Axt-Angriff → Mace-Angriff", x + 8, y + 3, MUTED, false);
+            return y + ROW;
+        }
+        if (selectedTab == 8) {
+            y = toggle(context, x, y, w, "Pearl Catch aktivieren", config.pearlCatch, () -> config.pearlCatch = !config.pearlCatch);
+            y = keybind(context, x, y, w, "Pearl Catch Ein/Aus", config.pearlCatchToggleKey, "pearl");
+            y += ROW;
+            y = slider(context, x, y, w, "Switch-Verzögerung (ms)", config.pearlCatchSwitchMs, 0, 1000, v -> config.pearlCatchSwitchMs = v);
+            context.drawText(textRenderer, "Ender Pearl → Wind Charge", x + 8, y + 3, MUTED, false);
+            return y + ROW;
         }
 
         EspConfig.Group group = switch (selectedTab) {
@@ -366,6 +388,8 @@ public class ClickGuiScreen extends Screen {
             EspConfig config = EspConfig.get();
             if (waitingForKey.equals("esp")) config.espToggleKey = input.key();
             else if (waitingForKey.equals("mace")) config.maceSwapToggleKey = input.key();
+            else if (waitingForKey.equals("stun")) config.stunSlamToggleKey = input.key();
+            else if (waitingForKey.equals("pearl")) config.pearlCatchToggleKey = input.key();
             waitingForKey = null;
             EspConfig.save();
             return true;

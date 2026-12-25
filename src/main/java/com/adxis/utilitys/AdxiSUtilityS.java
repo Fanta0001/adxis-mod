@@ -54,6 +54,20 @@ public class AdxiSUtilityS implements ClientModInitializer {
                 } else if (config.maceSwapToggleKey > 0 && org.lwjgl.glfw.GLFW.glfwGetKey(window, config.maceSwapToggleKey) == GLFW.GLFW_RELEASE) {
                     config.maceSwapKeyWasDown = false;
                 }
+                if (config.stunSlamToggleKey > 0 && org.lwjgl.glfw.GLFW.glfwGetKey(window, config.stunSlamToggleKey) == GLFW.GLFW_PRESS
+                        && !config.stunSlamKeyWasDown) {
+                    config.stunSlamKeyWasDown = true;
+                    if (config.stunSlam) Combat.startStunSlam();
+                } else if (config.stunSlamToggleKey > 0 && org.lwjgl.glfw.GLFW.glfwGetKey(window, config.stunSlamToggleKey) == GLFW.GLFW_RELEASE) {
+                    config.stunSlamKeyWasDown = false;
+                }
+                if (config.pearlCatchToggleKey > 0 && org.lwjgl.glfw.GLFW.glfwGetKey(window, config.pearlCatchToggleKey) == GLFW.GLFW_PRESS
+                        && !config.pearlCatchKeyWasDown) {
+                    config.pearlCatchKeyWasDown = true;
+                    if (config.pearlCatch) Combat.startPearlCatch();
+                } else if (config.pearlCatchToggleKey > 0 && org.lwjgl.glfw.GLFW.glfwGetKey(window, config.pearlCatchToggleKey) == GLFW.GLFW_RELEASE) {
+                    config.pearlCatchKeyWasDown = false;
+                }
             }
         });
 

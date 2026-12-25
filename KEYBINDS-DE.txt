@@ -1,8 +1,10 @@
-AdxiS Utilitys – Modul-Keybinds
+AdxiS Utilitys – zusätzliche Click-GUI-Einträge
 
-Die Keybinds für ESP und Mace Swap werden ausschließlich in der Click GUI geändert.
-Öffne die GUI mit Rechts-Shift.
-- ESP: Profil ESP > Allgemein > ESP Ein/Aus anklicken und gewünschte Taste drücken.
-- Mace Swap: Profil Kampf > Mace Swap > Mace Swap Ein/Aus anklicken und gewünschte Taste drücken.
-Mit Escape während der Tastenaufnahme wird abgebrochen.
-Die gewählten Tasten werden in der Mod-Konfiguration gespeichert.
+Unter Kampf gibt es jetzt eigene Einträge für Mace Swap, T-Bot, Stun Slam und Pearl Catch.
+Die Keybinds für ESP, Mace Swap, Stun Slam und Pearl Catch werden nur in der Click GUI festgelegt.
+Öffne die GUI mit Rechts-Shift, wähle das Modul und klicke den Keybind-Eintrag an; danach gewünschte Taste drücken.
+Escape bricht die Tastenauswahl ab. Die Konfiguration wird gespeichert.
+
+Wichtig: Stun Slam und Pearl Catch haben in dieser Version GUI-/Konfigurations-Einträge,
+aber ihre eigentlichen Aktionsabläufe sind noch nicht implementiert. Die ZIP ist Quellcode,
+keine geprüfte fertige JAR.

@@ -56,6 +56,16 @@ public class EspConfig {
     public boolean maceSwap = false;
     public int maceFall = 3;
 
+    // Click-GUI settings for the requested additional combat modules.
+    public boolean stunSlam = false;
+    public int stunSlamToggleKey = 0;
+    public int stunSlamSwitchMs = 50;
+    public transient boolean stunSlamKeyWasDown = false;
+    public boolean pearlCatch = false;
+    public int pearlCatchToggleKey = 0;
+    public int pearlCatchSwitchMs = 50;
+    public transient boolean pearlCatchKeyWasDown = false;
+
     /** GLFW key codes; zero means unassigned. Changed only from the Click GUI. */
     public int espToggleKey = 0;
     public int maceSwapToggleKey = 0;
@@ -122,6 +132,8 @@ public class EspConfig {
         tBotRange = clamp(tBotRange, 10, 30);
         tBotChance = clamp(tBotChance, 1, 100);
         maceFall = clamp(maceFall, 2, 30);
+        stunSlamSwitchMs = clamp(stunSlamSwitchMs, 0, 1000);
+        pearlCatchSwitchMs = clamp(pearlCatchSwitchMs, 0, 1000);
     }
 
     private static int clamp(int value, int min, int max) {

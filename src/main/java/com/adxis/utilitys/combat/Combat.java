@@ -19,6 +19,12 @@ public final class Combat {
     private static int returnSlot = -1;
     private static int wait;
 
+    private enum Sequence { NONE, STUN_WAIT, PEARL_WAIT }
+    private static Sequence sequence = Sequence.NONE;
+    private static long sequenceAtNanos;
+    private static int sequenceSlot = -1;
+    private static Entity sequenceTarget;
+
     private Combat() {
     }
 
@@ -27,6 +33,34 @@ public final class Combat {
         if (player == null || client.world == null || client.interactionManager == null) {
             returnSlot = -1;
             return;
+        }
+
+        EspConfig config = EspConfig.get();
+        if (sequence != Sequence.NONE) {
+            if (System.nanoTime() < sequenceAtNanos) return;
+            if (sequence == Sequence.STUN_WAIT) {
+                int maceSlot = findItem(player, Items.MACE);
+                if (maceSlot >= 0) {
+                    player.getInventory().setSelectedSlot(maceSlot);
+                    if (sequenceTarget != null && sequenceTarget.isAlive() && client.currentScreen == null) {
+                        client.interactionManager.attackEntity(player, sequenceTarget);
+                        player.swingHand(Hand.MAIN_HAND);
+                    }
+                }
+                sequence = Sequence.NONE;
+                sequenceTarget = null;
+                return;
+            }
+            if (sequence == Sequence.PEARL_WAIT) {
+                int windSlot = findItem(player, Items.WIND_CHARGE);
+                if (windSlot >= 0) {
+                    player.getInventory().setSelectedSlot(windSlot);
+                    client.interactionManager.interactItem(player, Hand.MAIN_HAND);
+                    player.swingHand(Hand.MAIN_HAND);
+                }
+                sequence = Sequence.NONE;
+                return;
+            }
         }
 
         // Nach einem Swap im nächsten Tick zurückwechseln.
@@ -40,7 +74,6 @@ public final class Combat {
             return;
         }
 
-        EspConfig config = EspConfig.get();
         if (!config.tBot && !config.maceSwap) return;
         if (client.currentScreen != null || player.isUsingItem() || player.isSpectator()) return;
         if (!(client.crosshairTarget instanceof EntityHitResult hit)) return;
@@ -72,6 +105,54 @@ public final class Combat {
         client.interactionManager.attackEntity(player, target);
         player.swingHand(Hand.MAIN_HAND);
         wait = 2;
+    }
+
+    /** Starts axe-hit then mace-hit. The delay is measured in milliseconds. */
+    public static void startStunSlam() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null || client.interactionManager == null
+                || client.currentScreen != null || sequence != Sequence.NONE) return;
+        if (!(client.crosshairTarget instanceof EntityHitResult hit)) return;
+        Entity target = hit.getEntity();
+        if (!(target instanceof PlayerEntity) && !(target instanceof Monster)) return;
+        int axeSlot = findAxe(client.player);
+        if (axeSlot < 0 || findItem(client.player, Items.MACE) < 0) return;
+        client.player.getInventory().setSelectedSlot(axeSlot);
+        client.interactionManager.attackEntity(client.player, target);
+        client.player.swingHand(Hand.MAIN_HAND);
+        EspConfig config = EspConfig.get();
+        sequenceTarget = target;
+        sequence = Sequence.STUN_WAIT;
+        sequenceAtNanos = System.nanoTime() + config.stunSlamSwitchMs * 1_000_000L;
+    }
+
+    /** Throws an ender pearl, then switches to and throws a wind charge. */
+    public static void startPearlCatch() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null || client.interactionManager == null
+                || client.currentScreen != null || sequence != Sequence.NONE) return;
+        int pearlSlot = findItem(client.player, Items.ENDER_PEARL);
+        if (pearlSlot < 0 || findItem(client.player, Items.WIND_CHARGE) < 0) return;
+        client.player.getInventory().setSelectedSlot(pearlSlot);
+        client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
+        client.player.swingHand(Hand.MAIN_HAND);
+        EspConfig config = EspConfig.get();
+        sequence = Sequence.PEARL_WAIT;
+        sequenceAtNanos = System.nanoTime() + config.pearlCatchSwitchMs * 1_000_000L;
+    }
+
+    private static int findItem(ClientPlayerEntity player, net.minecraft.item.Item item) {
+        for (int slot = 0; slot < 9; slot++) {
+            if (player.getInventory().getStack(slot).isOf(item)) return slot;
+        }
+        return -1;
+    }
+
+    private static int findAxe(ClientPlayerEntity player) {
+        for (int slot = 0; slot < 9; slot++) {
+            if (player.getInventory().getStack(slot).isIn(ItemTags.AXES)) return slot;
+        }
+        return -1;
     }
 
     private static boolean isWeapon(ItemStack stack) {
